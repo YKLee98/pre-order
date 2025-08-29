@@ -4,31 +4,49 @@ const Product = require('../models/Product');
 
 class ShopifyService {
     constructor() {
-        this.shopify = new Shopify({
-            shopName: process.env.SHOPIFY_SHOP_DOMAIN.replace('.myshopify.com', ''),
-            accessToken: process.env.SHOPIFY_ADMIN_ACCESS_TOKEN,
-            apiVersion: process.env.SHOPIFY_API_VERSION || '2025-01'
-        });
+        try {
+            const shopDomain = process.env.SHOPIFY_SHOP_DOMAIN;
+            if (!shopDomain || !process.env.SHOPIFY_ADMIN_ACCESS_TOKEN) {
+                logger.error('Shopify configuration missing. Please check .env file');
+                this.shopify = null;
+                return;
+            }
+            
+            this.shopify = new Shopify({
+                shopName: shopDomain.replace('.myshopify.com', ''),
+                accessToken: process.env.SHOPIFY_ADMIN_ACCESS_TOKEN,
+                apiVersion: process.env.SHOPIFY_API_VERSION || '2025-01'
+            });
+        } catch (error) {
+            logger.error('Failed to initialize Shopify:', error);
+            this.shopify = null;
+        }
     }
 
     async createProduct(productData) {
         try {
+            if (!this.shopify) {
+                throw new Error('Shopify not initialized. Please check configuration.');
+            }
+            
             const shopifyProduct = {
                 title: productData.title,
-                body_html: productData.description,
+                body_html: productData.description || productData.bodyHtml,
                 vendor: productData.vendor || '[PRE-ORDER]',
                 product_type: productData.productType,
-                tags: productData.tags.join(', '),
-                status: productData.status === 'active' ? 'active' : 'draft',
-                images: productData.images.map(url => ({ src: url })),
+                tags: Array.isArray(productData.tags) ? productData.tags.join(', ') : productData.tags,
+                status: 'draft',  // Always create as draft initially
+                images: productData.images && productData.images.length > 0 ? 
+                    productData.images.map(url => ({ src: url })) : [],
                 variants: [{
-                    price: productData.price || '0.00',
-                    compare_at_price: productData.comparePrice,
-                    inventory_management: null,
-                    inventory_policy: 'continue',
-                    inventory_quantity: 999999,
+                    price: productData.price ? productData.price.toString() : '29.99',
+                    compare_at_price: productData.comparePrice && productData.comparePrice > 0 ? 
+                        productData.comparePrice.toString() : null,
+                    inventory_management: null,  // This ensures unlimited inventory
+                    inventory_policy: 'continue', // Allow purchase even when out of stock
+                    inventory_quantity: 999999,   // High number for unlimited
                     requires_shipping: true,
-                    sku: `PO-${productData.groupName}-${Date.now()}`,
+                    sku: `PO-${productData.groupName || productData.artist}-${Date.now()}`,
                     weight: 500,
                     weight_unit: 'g'
                 }],

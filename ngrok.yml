@@ -1,0 +1,7 @@
+version: "2"
+authtoken: 2qYd2YQPU9wWw96LKJzOUo5N6Sr_5Uiw1LyWKzxGfKwJdCNNu
+tunnels:
+  web:
+    proto: http
+    addr: 3000
+    inspect: false

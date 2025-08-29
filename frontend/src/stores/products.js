@@ -12,7 +12,13 @@ export const useProductStore = defineStore('products', {
     async fetchProducts(filters = {}) {
       this.loading = true
       try {
-        const response = await axios.get('/api/products', { params: filters })
+        // Fetch all products without pagination limit
+        const response = await axios.get('/api/products', { 
+          params: { 
+            ...filters, 
+            limit: 10000  // Fetch all products
+          } 
+        })
         if (response.data.success) {
           this.products = response.data.products
         }

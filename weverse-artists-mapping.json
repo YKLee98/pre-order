@@ -1,0 +1,327 @@
+{
+  "2": {
+    "id": 2,
+    "name": "BTS",
+    "active": true
+  },
+  "3": {
+    "id": 3,
+    "name": "TOMORROW X TOGETHER",
+    "active": true
+  },
+  "5": {
+    "id": 5,
+    "name": "GFRIEND",
+    "active": true
+  },
+  "7": {
+    "id": 7,
+    "name": "SEVENTEEN",
+    "active": true
+  },
+  "10": {
+    "id": 10,
+    "name": "ENHYPEN",
+    "active": true
+  },
+  "14": {
+    "id": 14,
+    "name": "P1Harmony",
+    "active": true
+  },
+  "23": {
+    "id": 23,
+    "name": "SUNMI",
+    "active": true
+  },
+  "25": {
+    "id": 25,
+    "name": "TREASURE",
+    "active": true
+  },
+  "27": {
+    "id": 27,
+    "name": "HYBE INSIGHT",
+    "active": true
+  },
+  "29": {
+    "id": 29,
+    "name": "WOOAH",
+    "active": true
+  },
+  "31": {
+    "id": 31,
+    "name": "Letteamor",
+    "active": true
+  },
+  "32": {
+    "id": 32,
+    "name": "BLACKPINK",
+    "active": true
+  },
+  "34": {
+    "id": 34,
+    "name": "STAYC",
+    "active": true
+  },
+  "35": {
+    "id": 35,
+    "name": "fromis_9",
+    "active": true
+  },
+  "37": {
+    "id": 37,
+    "name": "JUSTB",
+    "active": true
+  },
+  "38": {
+    "id": 38,
+    "name": "WINNER",
+    "active": true
+  },
+  "40": {
+    "id": 40,
+    "name": "EVERGLOW",
+    "active": true
+  },
+  "43": {
+    "id": 43,
+    "name": "UP10TION",
+    "active": true
+  },
+  "50": {
+    "id": 50,
+    "name": "LE SSERAFIM",
+    "active": true
+  },
+  "54": {
+    "id": 54,
+    "name": "MIRAE",
+    "active": true
+  },
+  "55": {
+    "id": 55,
+    "name": "VICTON",
+    "active": true
+  },
+  "67": {
+    "id": 67,
+    "name": "BAEKHO(KANG DONG HO)",
+    "active": true
+  },
+  "69": {
+    "id": 69,
+    "name": "Rocket Punch",
+    "active": true
+  },
+  "70": {
+    "id": 70,
+    "name": "Golden Child",
+    "active": true
+  },
+  "72": {
+    "id": 72,
+    "name": "BLITZERS",
+    "active": true
+  },
+  "73": {
+    "id": 73,
+    "name": "HWANG MIN HYUN",
+    "active": true
+  },
+  "75": {
+    "id": 75,
+    "name": "&TEAM",
+    "active": true
+  },
+  "77": {
+    "id": 77,
+    "name": "HYOLYN",
+    "active": true
+  },
+  "80": {
+    "id": 80,
+    "name": "ZICO",
+    "active": true
+  },
+  "82": {
+    "id": 82,
+    "name": "NewJeans",
+    "active": true
+  },
+  "84": {
+    "id": 84,
+    "name": "TNX",
+    "active": true
+  },
+  "86": {
+    "id": 86,
+    "name": "The KingDom",
+    "active": true
+  },
+  "88": {
+    "id": 88,
+    "name": "KIM WOO SEOK",
+    "active": true
+  },
+  "89": {
+    "id": 89,
+    "name": "KIM JUN SU",
+    "active": true
+  },
+  "91": {
+    "id": 91,
+    "name": "Billlie",
+    "active": true
+  },
+  "92": {
+    "id": 92,
+    "name": "AKMU",
+    "active": true
+  },
+  "98": {
+    "id": 98,
+    "name": "OH MY GIRL",
+    "active": true
+  },
+  "99": {
+    "id": 99,
+    "name": "CNBLUE",
+    "active": true
+  },
+  "101": {
+    "id": 101,
+    "name": "ONF",
+    "active": true
+  },
+  "102": {
+    "id": 102,
+    "name": "VIXX",
+    "active": true
+  },
+  "105": {
+    "id": 105,
+    "name": "E'LAST",
+    "active": true
+  },
+  "106": {
+    "id": 106,
+    "name": "BamBam",
+    "active": true
+  },
+  "107": {
+    "id": 107,
+    "name": "DRIPPIN",
+    "active": true
+  },
+  "110": {
+    "id": 110,
+    "name": "KWON EUN BI",
+    "active": true
+  },
+  "111": {
+    "id": 111,
+    "name": "LIGHTSUM",
+    "active": true
+  },
+  "112": {
+    "id": 112,
+    "name": "BOYNEXTDOOR",
+    "active": true
+  },
+  "113": {
+    "id": 113,
+    "name": "i-dle (아이들)",
+    "active": true
+  },
+  "114": {
+    "id": 114,
+    "name": "Weverse Con Festival",
+    "active": true
+  },
+  "115": {
+    "id": 115,
+    "name": "PENTAGON",
+    "active": true
+  },
+  "119": {
+    "id": 119,
+    "name": "LUN8",
+    "active": true
+  },
+  "120": {
+    "id": 120,
+    "name": "ILLIT",
+    "active": true
+  },
+  "122": {
+    "id": 122,
+    "name": "CHUU",
+    "active": true
+  },
+  "124": {
+    "id": 124,
+    "name": "EXO",
+    "active": true
+  },
+  "125": {
+    "id": 125,
+    "name": "KANGTA",
+    "active": true
+  },
+  "126": {
+    "id": 126,
+    "name": "BoA",
+    "active": true
+  },
+  "127": {
+    "id": 127,
+    "name": "NCT 127",
+    "active": true
+  },
+  "128": {
+    "id": 128,
+    "name": "SUPER JUNIOR",
+    "active": true
+  },
+  "129": {
+    "id": 129,
+    "name": "Red Velvet",
+    "active": true
+  },
+  "130": {
+    "id": 130,
+    "name": "SHINee",
+    "active": true
+  },
+  "131": {
+    "id": 131,
+    "name": "NCT DREAM",
+    "active": true
+  },
+  "132": {
+    "id": 132,
+    "name": "TVXQ!",
+    "active": true
+  },
+  "133": {
+    "id": 133,
+    "name": "aespa",
+    "active": true
+  },
+  "134": {
+    "id": 134,
+    "name": "Girls' Generation",
+    "active": true
+  },
+  "135": {
+    "id": 135,
+    "name": "WayV",
+    "active": true
+  },
+  "136": {
+    "id": 136,
+    "name": "SMTOWN",
+    "active": true
+  }
+}

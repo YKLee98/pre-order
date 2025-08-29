@@ -12,31 +12,112 @@ class BaseScraper {
 
     async initBrowser() {
         try {
+            logger.info(`Initializing browser for ${this.siteName}...`);
+            
+            const browserArgs = [
+                '--no-sandbox',
+                '--disable-setuid-sandbox',
+                '--disable-dev-shm-usage',
+                '--disable-accelerated-2d-canvas',
+                '--no-first-run',
+                '--no-zygote',
+                '--disable-gpu',
+                '--disable-background-timer-throttling',
+                '--disable-backgrounding-occluded-windows',
+                '--disable-renderer-backgrounding',
+                '--disable-features=TranslateUI',
+                '--disable-ipc-flooding-protection',
+                '--enable-features=NetworkService,NetworkServiceLogging',
+                '--force-color-profile=srgb',
+                '--metrics-recording-only',
+                '--no-default-browser-check',
+                '--no-pings',
+                '--password-store=basic',
+                '--use-mock-keychain',
+                '--disable-extensions',
+                '--disable-plugins',
+                '--disable-web-security',
+                '--allow-running-insecure-content'
+            ];
+            
+            // Remove single-process for Windows as it can cause issues
+            if (process.platform !== 'win32') {
+                browserArgs.push('--single-process');
+            }
+            
             this.browser = await puppeteer.launch({
-                headless: process.env.HEADLESS_BROWSER === 'true',
-                args: [
-                    '--no-sandbox',
-                    '--disable-setuid-sandbox',
-                    '--disable-dev-shm-usage',
-                    '--disable-accelerated-2d-canvas',
-                    '--no-first-run',
-                    '--no-zygote',
-                    '--single-process',
-                    '--disable-gpu'
-                ]
+                headless: process.env.HEADLESS_BROWSER === 'false' ? false : 'new', // Use new headless mode
+                args: browserArgs,
+                ignoreDefaultArgs: ['--disable-extensions'],
+                timeout: 30000
             });
+            
+            logger.info('Browser launched successfully');
+            
             this.page = await this.browser.newPage();
+            
+            // Set up page configuration
             await this.page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
             await this.page.setViewport({ width: 1920, height: 1080 });
+            
+            // Set page timeouts
+            await this.page.setDefaultNavigationTimeout(45000);
+            await this.page.setDefaultTimeout(30000);
+            
+            // Enable request interception for better control
+            await this.page.setRequestInterception(true);
+            this.page.on('request', (req) => {
+                // Block unnecessary resources to speed up loading
+                const resourceType = req.resourceType();
+                if (resourceType === 'font' || resourceType === 'media' || 
+                    (resourceType === 'image' && !req.url().includes('product'))) {
+                    req.abort();
+                } else {
+                    req.continue();
+                }
+            });
+            
+            logger.info(`Browser initialized successfully for ${this.siteName}`);
+            
         } catch (error) {
-            logger.error(`Failed to initialize browser for ${this.siteName}:`, error);
+            logger.error(`Failed to initialize browser for ${this.siteName}:`, {
+                message: error.message,
+                stack: error.stack,
+                name: error.name
+            });
             throw error;
         }
     }
 
     async closeBrowser() {
-        if (this.browser) {
-            await this.browser.close();
+        try {
+            if (this.page) {
+                await this.page.close();
+                this.page = null;
+                logger.info(`Page closed for ${this.siteName}`);
+            }
+            
+            if (this.browser) {
+                await this.browser.close();
+                this.browser = null;
+                logger.info(`Browser closed for ${this.siteName}`);
+            }
+        } catch (error) {
+            logger.error(`Error closing browser for ${this.siteName}:`, {
+                message: error.message,
+                stack: error.stack
+            });
+            
+            // Force kill the browser process if normal close fails
+            if (this.browser) {
+                try {
+                    const pages = await this.browser.pages();
+                    await Promise.all(pages.map(page => page.close().catch(() => {})));
+                    await this.browser.close();
+                } catch (forceError) {
+                    logger.error('Force close also failed:', forceError.message);
+                }
+            }
         }
     }
 
@@ -77,6 +158,11 @@ class BaseScraper {
         const eventName = this.extractEventName(rawData.title);
         const productType = this.determineProductType(rawData.title, rawData.category);
         const itemName = this.cleanItemName(rawData.title);
+        
+        // Apply price markup
+        const markupPercent = parseFloat(process.env.PRICE_MARKUP_PERCENT || 20);
+        const originalPrice = rawData.price || 0;
+        const markedUpPrice = originalPrice * (1 + markupPercent / 100);
 
         return {
             title: `[Pre-order] ${groupName} ${eventName ? eventName + ' ' : ''}Official ${productType} ${itemName}`.trim(),
@@ -90,8 +176,9 @@ class BaseScraper {
             shipmentDate: rawData.shipmentDate,
             vendor: '[PRE-ORDER]',
             tags: this.generateTags(groupName, productType),
-            price: rawData.price,
-            comparePrice: rawData.comparePrice,
+            price: Math.round(markedUpPrice * 100) / 100, // Round to 2 decimal places
+            comparePrice: Math.round(markedUpPrice * 1.2 * 100) / 100, // 20% higher than marked up price
+            originalPrice: originalPrice, // Keep original price for reference
             sourceUrl: rawData.url,
             sourceSite: this.siteName,
             inventory: 'unlimited'

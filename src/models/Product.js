@@ -12,15 +12,20 @@ const productSchema = new mongoose.Schema({
     eventName: String,
     productType: {
         type: String,
-        enum: ['MD', 'Album'],
-        required: true
+        enum: ['MD', 'Album', 'Merchandise', 'Lightstick', 'Photobook', 'DVD/Blu-ray', 'Poster', 'Apparel', 'Other'],
+        default: 'MD'
     },
     itemName: {
         type: String,
         required: true
     },
     description: String,
+    bodyHtml: String,  // Complete HTML content for Shopify
     images: [String],
+    mainImages: [String],  // Main product images
+    detailImages: [String],  // Detail/description images
+    originalDescriptions: [String],  // Original text descriptions from source
+    specifications: [String],  // Product specifications
     preOrderDate: Date,
     shipmentDate: Date,
     vendor: {
@@ -39,8 +44,10 @@ const productSchema = new mongoose.Schema({
     status: {
         type: String,
         enum: ['pending', 'draft', 'active', 'archived'],
-        default: 'pending'
+        default: 'pending'  // Default to pending for review
     },
+    artist: String,  // Artist name
+    source: String,  // Source scraper
     scheduledActivation: {
         date: Date,
         time: String
@@ -52,6 +59,14 @@ const productSchema = new mongoose.Schema({
     inventory: {
         type: String,
         default: 'unlimited'
+    },
+    inventoryQuantity: {
+        type: Number,
+        default: 999999
+    },
+    trackInventory: {
+        type: Boolean,
+        default: false
     },
     scrapedAt: {
         type: Date,

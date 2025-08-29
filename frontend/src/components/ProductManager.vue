@@ -38,12 +38,23 @@
         <el-table-column label="Image" width="100">
           <template #default="scope">
             <el-image 
+              v-if="scope.row.images && scope.row.images.length > 0"
               :src="scope.row.images[0]" 
               fit="cover"
-              style="width: 80px; height: 80px"
+              style="width: 80px; height: 80px; border: 1px solid #ddd;"
               :preview-src-list="scope.row.images"
               preview-teleported
-            />
+              lazy
+            >
+              <template #error>
+                <div style="display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; background: #f5f7fa;">
+                  <el-icon :size="30" style="color: #909399;"><Picture /></el-icon>
+                </div>
+              </template>
+            </el-image>
+            <div v-else style="width: 80px; height: 80px; display: flex; align-items: center; justify-content: center; background: #f5f7fa; border: 1px solid #ddd;">
+              <el-icon :size="30" style="color: #909399;"><Picture /></el-icon>
+            </div>
           </template>
         </el-table-column>
         <el-table-column prop="title" label="Title" min-width="200" show-overflow-tooltip />
@@ -90,7 +101,7 @@
       <el-pagination
         v-model:current-page="currentPage"
         v-model:page-size="pageSize"
-        :page-sizes="[10, 20, 50, 100]"
+        :page-sizes="[20, 50, 100, 200, 500]"
         :total="totalProducts"
         layout="total, sizes, prev, pager, next, jumper"
         @size-change="handleSizeChange"
@@ -119,10 +130,54 @@
           <el-input v-model="editForm.description" type="textarea" rows="5" />
         </el-form-item>
         <el-form-item label="Price">
-          <el-input-number v-model="editForm.price" :min="0" :step="0.01" />
+          <div style="display: flex; align-items: center; gap: 10px">
+            <el-input-number v-model="editForm.price" :min="0" :step="0.01" />
+            <el-select v-model="editForm.markupPercent" placeholder="Add Margin" style="width: 150px" @change="applyMarkup">
+              <el-option label="No Markup" :value="0" />
+              <el-option label="+10% Margin" :value="10" />
+              <el-option label="+15% Margin" :value="15" />
+              <el-option label="+20% Margin" :value="20" />
+              <el-option label="+25% Margin" :value="25" />
+              <el-option label="+30% Margin" :value="30" />
+              <el-option label="+40% Margin" :value="40" />
+              <el-option label="+50% Margin" :value="50" />
+              <el-option label="+75% Margin" :value="75" />
+              <el-option label="+100% Margin" :value="100" />
+            </el-select>
+          </div>
         </el-form-item>
         <el-form-item label="Compare Price">
           <el-input-number v-model="editForm.comparePrice" :min="0" :step="0.01" />
+        </el-form-item>
+        <el-form-item label="Images">
+          <div class="image-editor">
+            <div class="image-list">
+              <div v-for="(image, index) in editForm.images" :key="index" class="image-item">
+                <el-image :src="image" fit="cover" style="width: 100px; height: 100px" />
+                <div class="image-actions">
+                  <el-button size="small" @click="moveImageUp(index)" :disabled="index === 0">
+                    <el-icon><Top /></el-icon>
+                  </el-button>
+                  <el-button size="small" @click="moveImageDown(index)" :disabled="index === editForm.images.length - 1">
+                    <el-icon><Bottom /></el-icon>
+                  </el-button>
+                  <el-button size="small" type="danger" @click="removeImage(index)">
+                    <el-icon><Delete /></el-icon>
+                  </el-button>
+                </div>
+              </div>
+            </div>
+            <el-input 
+              v-model="newImageUrl" 
+              placeholder="Add new image URL"
+              style="margin-top: 10px"
+              @keyup.enter="addImage"
+            >
+              <template #append>
+                <el-button @click="addImage">Add</el-button>
+              </template>
+            </el-input>
+          </div>
         </el-form-item>
         <el-form-item label="Pre-order Date">
           <el-date-picker v-model="editForm.preOrderDate" type="date" />
@@ -214,7 +269,7 @@ const productStore = useProductStore()
 const activeTab = ref('pending')
 const selectedProducts = ref([])
 const currentPage = ref(1)
-const pageSize = ref(20)
+const pageSize = ref(50) // 기본값을 50으로 증가
 const editDialogVisible = ref(false)
 const previewDialogVisible = ref(false)
 const editForm = ref({})
@@ -222,22 +277,37 @@ const previewProduct = ref({})
 const tagInputVisible = ref(false)
 const tagInputValue = ref('')
 const tagInput = ref(null)
+const newImageUrl = ref('')
 
 const products = computed(() => productStore.products)
 const pendingCount = computed(() => products.value.filter(p => p.status === 'pending' && !p.approved).length)
-const totalProducts = computed(() => filteredProducts.value.length)
 
-const filteredProducts = computed(() => {
-  let filtered = products.value.filter(p => {
+// 필터링된 전체 제품 (페이지네이션 전)
+const allFilteredProducts = computed(() => {
+  const filtered = products.value.filter(p => {
     if (activeTab.value === 'scheduled') {
       return p.scheduledActivation || p.scheduledDeactivation
     }
     return p.status === activeTab.value
   })
-  
+  console.log(`Filtered products for tab ${activeTab.value}:`, filtered.length)
+  return filtered
+})
+
+// 전체 필터링된 제품 수
+const totalProducts = computed(() => {
+  const total = allFilteredProducts.value.length
+  console.log('Total products:', total)
+  return total
+})
+
+// 현재 페이지에 표시할 제품들
+const filteredProducts = computed(() => {
   const start = (currentPage.value - 1) * pageSize.value
   const end = start + pageSize.value
-  return filtered.slice(start, end)
+  const paginated = allFilteredProducts.value.slice(start, end)
+  console.log(`Showing products ${start} to ${end}, actual count: ${paginated.length}, pageSize: ${pageSize.value}`)
+  return paginated
 })
 
 const formatDate = (date) => {
@@ -264,9 +334,28 @@ const handleTabChange = () => {
 }
 
 const handleEdit = (product) => {
-  editForm.value = { ...product }
+  // Deep clone the product to avoid reference issues
+  editForm.value = { 
+    ...product,
+    images: Array.isArray(product.images) ? [...product.images] : [],
+    tags: Array.isArray(product.tags) ? [...product.tags] : [],
+    markupPercent: 0,  // Changed from discountPercent to markupPercent
+    price: product.price || 0,
+    comparePrice: product.comparePrice || 0,
+    description: product.description || '',
+    title: product.title || '',
+    groupName: product.groupName || product.artist || '',
+    eventName: product.eventName || '',
+    productType: product.productType || 'MD',
+    preOrderDate: product.preOrderDate || '',
+    shipmentDate: product.shipmentDate || product.shippingDate || ''
+  }
   editForm.value.scheduleActivation = !!product.scheduledActivation
   editForm.value.scheduleDeactivation = !!product.scheduledDeactivation
+  
+  // Initialize newImageUrl
+  newImageUrl.value = ''
+  
   editDialogVisible.value = true
 }
 
@@ -277,10 +366,19 @@ const handlePreview = (product) => {
 
 const handleApprove = async (product) => {
   try {
-    await productStore.approveProduct(product._id)
-    ElMessage.success('Product approved successfully')
+    const result = await productStore.approveProduct(product._id)
+    if (result.success) {
+      // Update the local product data
+      const index = products.value.findIndex(p => p._id === product._id)
+      if (index !== -1) {
+        products.value[index] = { ...products.value[index], approved: true, status: 'draft' }
+      }
+      ElMessage.success('Product approved and saved as draft in Shopify')
+    } else {
+      ElMessage.error(result.error || 'Failed to approve product')
+    }
   } catch (error) {
-    ElMessage.error('Failed to approve product')
+    ElMessage.error('Failed to approve product: ' + error.message)
   }
 }
 
@@ -331,18 +429,39 @@ const handleBulkDelete = async () => {
 
 const handleSaveEdit = async () => {
   try {
-    if (!editForm.value.scheduleActivation) {
-      delete editForm.value.scheduledActivation
-    }
-    if (!editForm.value.scheduleDeactivation) {
-      delete editForm.value.scheduledDeactivation
+    // Validate required fields
+    if (!editForm.value.title) {
+      ElMessage.warning('Product title is required')
+      return
     }
     
-    await productStore.updateProduct(editForm.value._id, editForm.value)
-    ElMessage.success('Product updated successfully')
-    editDialogVisible.value = false
+    // Clean up the form data
+    const updateData = {
+      ...editForm.value,
+      images: editForm.value.images.filter(img => img && img.startsWith('http')),
+      tags: editForm.value.tags.filter(tag => tag && tag.trim()),
+      price: parseFloat(editForm.value.price) || 0,
+      comparePrice: parseFloat(editForm.value.comparePrice) || 0
+    }
+    
+    if (!updateData.scheduleActivation) {
+      delete updateData.scheduledActivation
+    }
+    if (!updateData.scheduleDeactivation) {
+      delete updateData.scheduledDeactivation
+    }
+    
+    const result = await productStore.updateProduct(editForm.value._id, updateData)
+    if (result.success) {
+      ElMessage.success('Product updated successfully')
+      editDialogVisible.value = false
+      // Refresh products list
+      await productStore.fetchProducts()
+    } else {
+      ElMessage.error(result.error || 'Failed to update product')
+    }
   } catch (error) {
-    ElMessage.error('Failed to update product')
+    ElMessage.error('Failed to update product: ' + error.message)
   }
 }
 
@@ -373,12 +492,70 @@ const handleTagInputConfirm = () => {
   tagInputValue.value = ''
 }
 
+const applyMarkup = () => {
+  if (editForm.value.markupPercent > 0) {
+    // Get the base price (original price)
+    const basePrice = editForm.value.comparePrice || editForm.value.price || 0
+    if (basePrice > 0) {
+      // Add markup to the base price
+      const markupAmount = basePrice * (editForm.value.markupPercent / 100)
+      editForm.value.price = (parseFloat(basePrice) + markupAmount).toFixed(2)
+      // Set compare price to original if not already set
+      if (!editForm.value.comparePrice) {
+        editForm.value.comparePrice = basePrice
+      }
+    }
+  }
+}
+
+const addImage = () => {
+  if (newImageUrl.value && newImageUrl.value.startsWith('http')) {
+    if (!editForm.value.images) {
+      editForm.value.images = []
+    }
+    editForm.value.images.push(newImageUrl.value)
+    newImageUrl.value = ''
+  } else {
+    ElMessage.warning('Please enter a valid image URL')
+  }
+}
+
+const removeImage = (index) => {
+  editForm.value.images.splice(index, 1)
+}
+
+const moveImageUp = (index) => {
+  if (index > 0 && editForm.value.images) {
+    const images = [...editForm.value.images]
+    const temp = images[index]
+    images[index] = images[index - 1]
+    images[index - 1] = temp
+    editForm.value.images = images
+  }
+}
+
+const moveImageDown = (index) => {
+  if (editForm.value.images && index < editForm.value.images.length - 1) {
+    const images = [...editForm.value.images]
+    const temp = images[index]
+    images[index] = images[index + 1]
+    images[index + 1] = temp
+    editForm.value.images = images
+  }
+}
+
 const handleSizeChange = (val) => {
+  console.log('Page size changed to:', val)
   pageSize.value = val
   currentPage.value = 1
+  // Force reactivity update
+  nextTick(() => {
+    console.log('Updated pageSize:', pageSize.value)
+  })
 }
 
 const handlePageChange = (val) => {
+  console.log('Page changed to:', val)
   currentPage.value = val
 }
 
@@ -421,5 +598,30 @@ onMounted(() => {
 .el-pagination {
   margin-top: 20px;
   justify-content: flex-end;
+}
+
+.image-editor {
+  width: 100%;
+}
+
+.image-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.image-item {
+  position: relative;
+  border: 1px solid #ddd;
+  padding: 5px;
+  border-radius: 4px;
+}
+
+.image-actions {
+  display: flex;
+  gap: 2px;
+  margin-top: 5px;
+  justify-content: center;
 }
 </style>

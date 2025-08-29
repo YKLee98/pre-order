@@ -1,5 +1,65 @@
 <template>
   <div class="scraper-control">
+    <!-- Artist Scraping Card -->
+    <el-card class="mb-4">
+      <template #header>
+        <div class="header">
+          <h3>Artist & Site Specific Scraping</h3>
+          <div style="display: flex; gap: 10px; align-items: center;">
+            <el-select 
+              v-model="selectedArtist" 
+              placeholder="Select Artist"
+              clearable
+              style="width: 200px"
+              filterable
+            >
+              <el-option
+                v-for="artist in artists"
+                :key="artist.id"
+                :label="artist.name"
+                :value="artist.id"
+              />
+            </el-select>
+            <el-select
+              v-model="selectedSites"
+              placeholder="Select Sites"
+              multiple
+              clearable
+              style="width: 300px"
+            >
+              <el-option
+                v-for="site in builtInSites"
+                :key="site"
+                :label="formatSiteName(site)"
+                :value="site"
+              />
+            </el-select>
+            <el-button 
+              type="primary" 
+              @click="scrapeArtistFromSites" 
+              :loading="artistLoading"
+              :disabled="!selectedArtist || selectedSites.length === 0"
+            >
+              <el-icon><Download /></el-icon>
+              Scrape Selected
+            </el-button>
+            <el-button 
+              type="success" 
+              @click="scrapeArtistAllSites" 
+              :loading="artistLoading"
+              :disabled="!selectedArtist"
+            >
+              <el-icon><Refresh /></el-icon>
+              Scrape All Sites
+            </el-button>
+          </div>
+        </div>
+      </template>
+      <div style="padding: 10px; color: #666;">
+        Select an artist and specific sites to scrape pre-order products, or scrape from all sites.
+      </div>
+    </el-card>
+
     <!-- Built-in Scrapers Card -->
     <el-card class="mb-4">
       <template #header>
@@ -220,13 +280,20 @@
 import { ref, onMounted, reactive } from 'vue'
 import axios from 'axios'
 import { ElMessage, ElMessageBox, ElLoading } from 'element-plus'
+import { Download, Refresh, Plus, Delete } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
+import { useAuthStore } from '@/stores/auth'
 
+const authStore = useAuthStore()
 const scraperConfigs = ref([])
 const showAddDialog = ref(false)
 const editingConfig = ref(null)
 const builtInSites = ref(['weverse', 'daiso', 'oliveyoung', 'ktown4u', 'fanzapp', 'smtown'])
 const loadingStates = reactive({})
+const selectedArtist = ref(null)
+const selectedSites = ref([])
+const artistLoading = ref(false)
+const artists = ref([])
 
 const configForm = ref({
   siteName: '',
@@ -277,6 +344,24 @@ const fetchConfigs = async () => {
     }
   } catch (error) {
     ElMessage.error('Failed to load scraper configurations')
+  }
+}
+
+const fetchArtists = async () => {
+  try {
+    // Ensure auth header is set
+    if (authStore.token) {
+      axios.defaults.headers.common['Authorization'] = `Bearer ${authStore.token}`
+    }
+    
+    const response = await axios.get('/api/scraper/supported-artists')
+    if (response.data.success) {
+      artists.value = response.data.artists
+      console.log('Loaded artists:', artists.value)
+    }
+  } catch (error) {
+    console.error('Failed to load artists:', error)
+    ElMessage.error('Failed to load artist list')
   }
 }
 
@@ -461,6 +546,74 @@ const scrapeSite = async (site) => {
   }
 }
 
+const scrapeArtistFromSites = async () => {
+  if (!selectedArtist.value || selectedSites.value.length === 0) {
+    ElMessage.warning('Please select an artist and at least one site')
+    return
+  }
+  
+  artistLoading.value = true
+  const loading = ElLoading.service({
+    lock: true,
+    text: `Scraping ${selectedArtist.value} products from selected sites...`,
+    background: 'rgba(0, 0, 0, 0.7)'
+  })
+  
+  try {
+    const response = await axios.post('/api/scraper/scrape', {
+      artist: selectedArtist.value,
+      sites: selectedSites.value
+    })
+    
+    if (response.data.success) {
+      const results = response.data.results
+      ElMessage.success({
+        message: `Found ${results.totalProducts || 0} products for ${selectedArtist.value}`,
+        duration: 5000
+      })
+    }
+  } catch (error) {
+    ElMessage.error(`Failed to scrape ${selectedArtist.value} products`)
+  } finally {
+    artistLoading.value = false
+    loading.close()
+  }
+}
+
+const scrapeArtistAllSites = async () => {
+  if (!selectedArtist.value) {
+    ElMessage.warning('Please select an artist')
+    return
+  }
+  
+  artistLoading.value = true
+  const loading = ElLoading.service({
+    lock: true,
+    text: `Scraping ${selectedArtist.value} products from all sites...`,
+    background: 'rgba(0, 0, 0, 0.7)'
+  })
+  
+  try {
+    const response = await axios.post('/api/scraper/scrape', {
+      artist: selectedArtist.value,
+      sites: builtInSites.value
+    })
+    
+    if (response.data.success) {
+      const results = response.data.results
+      ElMessage.success({
+        message: `Found ${results.totalProducts || 0} products for ${selectedArtist.value} from all sites`,
+        duration: 5000
+      })
+    }
+  } catch (error) {
+    ElMessage.error(`Failed to scrape ${selectedArtist.value} products`)
+  } finally {
+    artistLoading.value = false
+    loading.close()
+  }
+}
+
 const scrapeAll = async () => {
   const loading = ElLoading.service({
     lock: true,
@@ -504,6 +657,7 @@ const scrapeAll = async () => {
 
 onMounted(() => {
   fetchConfigs()
+  fetchArtists()
 })
 </script>
 

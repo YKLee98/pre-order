@@ -75,7 +75,13 @@ router.delete('/configs/:id', async (req, res) => {
 
 router.post('/scrape', async (req, res) => {
     try {
-        const { sites } = req.body;
+        const { sites, artist } = req.body;
+        
+        // If artist is specified, scrape only that artist's products
+        if (artist) {
+            const results = await scraperManager.scrapeByArtist(artist, sites);
+            return res.json({ success: true, results });
+        }
         
         if (!sites || sites.length === 0) {
             const results = await scraperManager.scrapeAll();
@@ -173,6 +179,11 @@ router.post('/validate-selectors', async (req, res) => {
 router.get('/supported-sites', (req, res) => {
     const sites = scraperManager.getSupportedSites();
     res.json({ success: true, sites });
+});
+
+router.get('/supported-artists', (req, res) => {
+    const artists = scraperManager.getSupportedArtists();
+    res.json({ success: true, artists });
 });
 
 module.exports = router;

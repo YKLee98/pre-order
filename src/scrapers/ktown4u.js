@@ -21,24 +21,41 @@ class KTown4uScraper extends BaseScraper {
             
             const categoryProducts = await this.page.evaluate(() => {
                 const items = [];
-                const productElements = document.querySelectorAll('.product-item, .goods-list-item');
+                // Updated selectors based on test results
+                const productElements = document.querySelectorAll('[class*="item"]:not([class*="nav"]):not([class*="menu"])');
                 
                 productElements.forEach(el => {
-                    const titleEl = el.querySelector('.goods-name, .product-name');
-                    const priceEl = el.querySelector('.price, .goods-price');
+                    // Look for product info within the item
+                    const linkEl = el.querySelector('a[href*="/iteminfo"]');
+                    if (!linkEl) return;
+                    
+                    const titleEl = el.querySelector('[class*="name"], [class*="title"], .goods-name, .product-name, a[href*="/iteminfo"]');
+                    const priceEl = el.querySelector('[class*="price"]:not([class*="old"]), .price, .goods-price');
                     const imageEl = el.querySelector('img');
-                    const linkEl = el.querySelector('a');
                     
                     if (titleEl) {
+                        // Extract price more carefully
+                        let price = 0;
+                        if (priceEl) {
+                            const priceText = priceEl.textContent.trim();
+                            const priceMatch = priceText.match(/[\d,]+(?:\.\d{2})?/);
+                            if (priceMatch) {
+                                price = parseFloat(priceMatch[0].replace(/,/g, ''));
+                            }
+                        }
+                        
                         const product = {
                             title: titleEl.textContent.trim(),
-                            price: priceEl ? parseFloat(priceEl.textContent.replace(/[^0-9.]/g, '')) : 0,
-                            image: imageEl ? imageEl.src : '',
-                            url: linkEl ? linkEl.href : '',
+                            price: price,
+                            image: imageEl ? (imageEl.src || imageEl.getAttribute('data-src')) : '',
+                            url: linkEl.href,
                             isPreOrder: true
                         };
                         
-                        items.push(product);
+                        // Filter out non-product items
+                        if (product.title && product.url && !product.title.includes('Event')) {
+                            items.push(product);
+                        }
                     }
                 });
                 
